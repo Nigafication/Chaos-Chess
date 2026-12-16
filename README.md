@@ -8,7 +8,7 @@ A no-dependency chess game for two players sharing one device. Enter through the
 npm start
 ```
 
-Open [http://localhost:4173](http://localhost:4173). The app uses browser-native JavaScript modules; no install step is needed.
+Open [http://localhost:4173](http://localhost:4173). Node.js is the only requirement; Python and an install step are not needed.
 
 ## Play
 
