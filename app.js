@@ -1,5 +1,6 @@
-import { chooseBotMove } from "./ai.js";
+import { Board3D } from "./board3d.js";
 import { ChessGame, PIECE_GLYPHS, squareName } from "./chess.js";
+import { STOCKFISH_LEVELS, StockfishEngine } from "./stockfish.js";
 
 const $ = (selector) => document.querySelector(selector);
 const intro = $("#intro-screen");
@@ -14,10 +15,23 @@ const moveCount = $("#move-count");
 const promotionOverlay = $("#promotion-overlay");
 const promotionOptions = $("#promotion-options");
 const screens = [...document.querySelectorAll(".menu-screen")];
+const boardCanvas = document.createElement("canvas");
+boardCanvas.className = "board3d-canvas";
+boardCanvas.setAttribute("aria-label", "3D chess board. Drag to rotate. Use arrow keys and Enter to move.");
+boardCanvas.setAttribute("role", "application");
+$(".board-frame").prepend(boardCanvas);
+let board3d = null;
+try {
+  board3d = new Board3D(boardCanvas, handleSquareClick);
+} catch (error) {
+  console.error(error);
+  $("#view-3d").disabled = true;
+  $("#view-3d").title = "3D board requires WebGL support.";
+}
 let game = new ChessGame();
 let selectedSquare = null;
 let pendingPromotion = null;
-let viewMode = localStorage.getItem("chaos-board-view") === "3d" ? "3d" : "2d";
+let viewMode = localStorage.getItem("chaos-board-view-v2") === "2d" ? "2d" : "3d";
 let accountToken = localStorage.getItem("chaos-account-token");
 let guestToken = localStorage.getItem("chaos-guest-token");
 let currentUser = null;
@@ -28,6 +42,7 @@ let botDifficulty = "hard";
 let gameMode = "local-device";
 let botThinking = false;
 let movePending = false;
+let stockfishEngine = null;
 
 async function apiRequest(path, { method = "GET", body, token = accountToken } = {}) {
   const headers = {};
@@ -70,20 +85,25 @@ function showGame({ mode = "local-device", difficulty = "hard", match = null, to
     ? `SOLO MATCH / ${difficulty.toUpperCase()}`
     : mode === "online" ? "ONLINE MATCH / RATED" : mode === "wifi" ? "LOCAL WI-FI MATCH" : "LOCAL MATCH / CLASSIC";
   $("#board-mode-label").textContent = mode === "online" ? "ONLINE MATCH" : mode === "wifi" ? "WI-FI MATCH" : mode === "bot" ? "VS COMPUTER" : "LOCAL GAME";
+  board3d?.setEnabled(viewMode === "3d");
   render();
   if (match) startMatchPolling();
   if (mode === "bot") queueBotMove();
 }
 
 function setView(mode) {
-  viewMode = mode;
-  boardElement.classList.toggle("is-3d", mode === "3d");
+  viewMode = mode === "3d" && board3d ? "3d" : "2d";
+  gamePage.classList.toggle("using-3d", viewMode === "3d");
+  boardElement.classList.toggle("is-3d", viewMode === "3d");
+  boardElement.inert = viewMode === "3d";
+  boardElement.setAttribute("aria-hidden", String(viewMode === "3d"));
+  board3d?.setEnabled(viewMode === "3d");
   $("#view-2d").classList.toggle("active", mode === "2d");
   $("#view-3d").classList.toggle("active", mode === "3d");
   $("#view-2d").setAttribute("aria-pressed", String(mode === "2d"));
-  $("#view-3d").setAttribute("aria-pressed", String(mode === "3d"));
-  document.querySelectorAll(".setting-view").forEach((button) => button.classList.toggle("active", button.dataset.view === mode));
-  localStorage.setItem("chaos-board-view", mode);
+  $("#view-3d").setAttribute("aria-pressed", String(viewMode === "3d"));
+  document.querySelectorAll(".setting-view").forEach((button) => button.classList.toggle("active", button.dataset.view === viewMode));
+  localStorage.setItem("chaos-board-view-v2", viewMode);
 }
 
 function canMoveHere(piece) {
@@ -161,6 +181,9 @@ function renderBoard() {
   const legalMoves = selectedSquare === null ? [] : game.legalMoves(selectedSquare);
   boardElement.replaceChildren();
   boardElement.classList.toggle("is-3d", viewMode === "3d");
+  boardElement.inert = viewMode === "3d";
+  boardElement.setAttribute("aria-hidden", String(viewMode === "3d"));
+  board3d?.render(game, selectedSquare);
   for (let square = 0; square < 64; square += 1) {
     const row = Math.floor(square / 8);
     const col = square % 8;
@@ -234,7 +257,13 @@ function render() {
     ? `Waiting for an opponent · room ${currentMatch.code}`
     : currentMatch?.status === "finished" ? currentMatch.winner === "draw" ? "Draw game" : `${currentMatch.winner} wins`
       : status.over ? status.result : status.text ?? `${playerName} to move`;
-  turnNote.textContent = waiting ? "SHARE THE ROOM CODE" : status.over ? "GAME OVER" : botThinking ? "THINKING…" : status.check ? "KING IN DANGER" : "MAKE IT COUNT";
+  turnNote.textContent = waiting
+    ? "SHARE THE ROOM CODE"
+    : status.over
+      ? "GAME OVER"
+      : botThinking
+        ? `STOCKFISH ${STOCKFISH_LEVELS[botDifficulty]?.elo ?? 1400} ELO · THINKING…`
+        : status.check ? "KING IN DANGER" : "MAKE IT COUNT";
   $("#turn-bar").classList.toggle("is-check", status.check);
   $("#white-player").classList.toggle("active-player", game.turn === "white" && !status.over);
   $("#black-player").classList.toggle("active-player", game.turn === "black" && !status.over);
@@ -320,11 +349,19 @@ function queueBotMove() {
   if (gameMode !== "bot" || game.turn !== "black" || game.status().over || botThinking) return;
   botThinking = true;
   render();
-  window.setTimeout(() => {
-    const move = chooseBotMove(game, botDifficulty);
-    if (move) game.move(move.from, move.to, move.promotion);
+  window.setTimeout(async () => {
+    try {
+      stockfishEngine ??= new StockfishEngine();
+      const move = await stockfishEngine.bestMove(game, botDifficulty);
+      if (!move || !game.legalMoves(move.from).some((legal) => legal.to === move.to)) {
+        throw new Error("Stockfish returned an invalid move. Start a new game and try again.");
+      }
+      game.move(move.from, move.to, move.promotion ?? "queen");
+      playMoveSound();
+    } catch (error) {
+      turnNote.textContent = error.message.toUpperCase();
+    }
     botThinking = false;
-    playMoveSound();
     render();
   }, 80);
 }

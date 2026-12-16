@@ -56,6 +56,7 @@ const MIME_TYPES = {
   ".js": "text/javascript; charset=utf-8",
   ".json": "application/json; charset=utf-8",
   ".svg": "image/svg+xml",
+  ".wasm": "application/wasm",
 };
 const VALID_USERNAME = /^[a-zA-Z0-9_]{3,24}$/;
 const PASSWORD_BYTES = 64;
