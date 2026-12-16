@@ -41,10 +41,12 @@ let currentMatch = null;
 let matchPollTimer = null;
 let botDifficulty = "hard";
 let gameMode = "local-device";
+let playerColor = "white";
 let botThinking = false;
 let movePending = false;
 let stockfishEngine = null;
 let replayPly = null;
+let pendingColorAction = null;
 
 async function apiRequest(path, { method = "GET", body, token = accountToken } = {}) {
   const headers = {};
@@ -70,11 +72,12 @@ function showLobby(screen = "main-menu") {
   app.classList.remove("is-hidden");
 }
 
-function showGame({ mode = "local-device", difficulty = "hard", match = null, token = null } = {}) {
+function showGame({ mode = "local-device", difficulty = "hard", match = null, token = null, color = "white" } = {}) {
   stopMatchPolling();
   gameMode = mode;
   botDifficulty = difficulty;
   currentMatch = match ? { ...match, token: token ?? accountToken ?? guestToken } : null;
+  playerColor = currentMatch?.color ?? color;
   game = match ? restoreGame(match.state) : new ChessGame();
   selectedSquare = null;
   botThinking = false;
@@ -88,6 +91,7 @@ function showGame({ mode = "local-device", difficulty = "hard", match = null, to
     ? `SOLO MATCH / ${difficulty.toUpperCase()}`
     : mode === "online" ? "ONLINE MATCH / RATED" : mode === "wifi" ? "LOCAL WI-FI MATCH" : "LOCAL MATCH / CLASSIC";
   $("#board-mode-label").textContent = mode === "online" ? "ONLINE MATCH" : mode === "wifi" ? "WI-FI MATCH" : mode === "bot" ? "VS COMPUTER" : "LOCAL GAME";
+  board3d?.setOrientation(playerColor);
   board3d?.setEnabled(viewMode === "3d");
   render();
   if (match) startMatchPolling();
@@ -112,7 +116,7 @@ function setView(mode) {
 function canMoveHere(piece) {
   if (replayPly !== null) return false;
   if (!piece || piece.color !== game.turn || movePending || botThinking) return false;
-  if (gameMode === "bot" && piece.color === "black") return false;
+  if (gameMode === "bot" && piece.color !== playerColor) return false;
   if (currentMatch) return currentMatch.status === "active" && piece.color === currentMatch.color;
   return true;
 }
@@ -187,6 +191,7 @@ function renderBoard() {
   const legalMoves = viewingHistory || selectedSquare === null ? [] : game.legalMoves(selectedSquare);
   boardElement.replaceChildren();
   boardElement.classList.toggle("is-3d", viewMode === "3d");
+  boardElement.classList.toggle("is-black-oriented", playerColor === "black");
   boardElement.inert = viewMode === "3d";
   boardElement.setAttribute("aria-hidden", String(viewMode === "3d"));
   board3d?.render(displayedGame, viewingHistory ? null : selectedSquare);
@@ -311,10 +316,14 @@ function render() {
   $("#turn-bar").classList.toggle("is-check", status.check);
   $("#white-player").classList.toggle("active-player", displayedGame.turn === "white" && !status.over);
   $("#black-player").classList.toggle("active-player", displayedGame.turn === "black" && !status.over);
-  $("#white-player strong").textContent = currentMatch?.white ?? (gameMode === "bot" ? "You" : "White");
-  $("#black-player strong").textContent = currentMatch?.black ?? (gameMode === "bot" ? "CHAOS BOT" : "Black");
-  $("#white-player small").textContent = currentMatch?.white ? (currentMatch.color === "white" ? "Your seat" : "Opponent") : gameMode === "bot" ? "Ready to play" : "Playing at the table";
-  $("#black-player small").textContent = currentMatch?.black ? (currentMatch.color === "black" ? "Your seat" : "Opponent") : gameMode === "bot" ? botThinking ? "Calculating a move…" : "Waiting for your move" : "Playing at the table";
+  $("#white-player strong").textContent = currentMatch?.white ?? (gameMode === "bot" ? (playerColor === "white" ? "You" : "CHAOS BOT") : "White");
+  $("#black-player strong").textContent = currentMatch?.black ?? (gameMode === "bot" ? (playerColor === "black" ? "You" : "CHAOS BOT") : "Black");
+  $("#white-player small").textContent = currentMatch?.white
+    ? (currentMatch.color === "white" ? "Your seat" : "Opponent")
+    : gameMode === "bot" ? (playerColor === "white" ? "Your seat" : botThinking ? "Calculating a move…" : "Waiting for your move") : "Playing at the table";
+  $("#black-player small").textContent = currentMatch?.black
+    ? (currentMatch.color === "black" ? "Your seat" : "Opponent")
+    : gameMode === "bot" ? (playerColor === "black" ? "Your seat" : botThinking ? "Calculating a move…" : "Waiting for your move") : "Playing at the table";
 }
 
 function restoreGame(state) {
@@ -364,7 +373,7 @@ async function pollMatch() {
   }
 }
 
-async function connectToMatch(mode, action, code = "") {
+async function connectToMatch(mode, action, code = "", color = "random") {
   const message = mode === "online" ? $("#match-message") : $("#wifi-message");
   try {
     let token = accountToken;
@@ -382,15 +391,40 @@ async function connectToMatch(mode, action, code = "") {
       token = guestToken;
     }
     if (message) message.textContent = action === "quick-match" ? "Finding an opponent…" : "Connecting to room…";
-    const result = await apiRequest("/api/matches", { method: "POST", token, body: { action, mode, code } });
+    const result = await apiRequest("/api/matches", { method: "POST", token, body: { action, mode, code, color } });
     showGame({ mode: mode === "online" ? "online" : "wifi", match: result.match, token });
   } catch (error) {
     if (message) message.textContent = error.message;
   }
 }
 
+function requestPlayerColor(action) {
+  pendingColorAction = action;
+  $("#color-description").textContent = action.mode === "online" || action.mode === "local"
+    ? "Choose your preferred side. Random takes any available side."
+    : "Choose the pieces you want to play. Random picks a side for you.";
+  $("#color-overlay").classList.remove("is-hidden");
+}
+
+function choosePlayerColor(preference) {
+  const action = pendingColorAction;
+  pendingColorAction = null;
+  $("#color-overlay").classList.add("is-hidden");
+  if (!action) return;
+
+  const color = preference === "random" ? (Math.random() < 0.5 ? "white" : "black") : preference;
+  if (action.type === "bot") {
+    showGame({ mode: "bot", difficulty: action.difficulty, color });
+  } else if (action.type === "device") {
+    showGame({ mode: "local-device", color });
+  } else if (action.type === "connect") {
+    connectToMatch(action.mode, action.action, action.code, preference);
+  }
+}
+
 function queueBotMove() {
-  if (gameMode !== "bot" || game.turn !== "black" || game.status().over || botThinking) return;
+  const botColor = playerColor === "white" ? "black" : "white";
+  if (gameMode !== "bot" || game.turn !== botColor || game.status().over || botThinking) return;
   botThinking = true;
   render();
   window.setTimeout(async () => {
@@ -516,15 +550,22 @@ $("#leaderboards-button").addEventListener("click", () => {
 });
 $("#settings-button").addEventListener("click", () => showScreen("settings-menu"));
 document.querySelectorAll(".difficulty-card").forEach((button) => {
-  button.addEventListener("click", () => showGame({ mode: "bot", difficulty: button.dataset.difficulty }));
+  button.addEventListener("click", () => requestPlayerColor({ type: "bot", difficulty: button.dataset.difficulty }));
 });
-$("#device-play").addEventListener("click", () => showGame({ mode: "local-device" }));
+$("#device-play").addEventListener("click", () => requestPlayerColor({ type: "device" }));
 $("#wifi-play").addEventListener("click", () => showScreen("wifi-menu"));
-$("#wifi-device-play").addEventListener("click", () => showGame({ mode: "local-device" }));
-$("#wifi-host-button").addEventListener("click", () => connectToMatch("local", "create"));
-$("#local-join-button").addEventListener("click", () => connectToMatch("local", "join", $("#local-room-code").value));
-$("#find-match-button").addEventListener("click", () => connectToMatch("online", "quick-match"));
-$("#online-join-button").addEventListener("click", () => connectToMatch("online", "join", $("#online-room-code").value));
+$("#wifi-device-play").addEventListener("click", () => requestPlayerColor({ type: "device" }));
+$("#wifi-host-button").addEventListener("click", () => requestPlayerColor({ type: "connect", mode: "local", action: "create" }));
+$("#local-join-button").addEventListener("click", () => requestPlayerColor({ type: "connect", mode: "local", action: "join", code: $("#local-room-code").value }));
+$("#find-match-button").addEventListener("click", () => requestPlayerColor({ type: "connect", mode: "online", action: "quick-match" }));
+$("#online-join-button").addEventListener("click", () => requestPlayerColor({ type: "connect", mode: "online", action: "join", code: $("#online-room-code").value }));
+document.querySelectorAll(".color-choice").forEach((button) => {
+  button.addEventListener("click", () => choosePlayerColor(button.dataset.color));
+});
+$("#color-cancel").addEventListener("click", () => {
+  pendingColorAction = null;
+  $("#color-overlay").classList.add("is-hidden");
+});
 $("#back-button").addEventListener("click", () => showLobby());
 $("#new-game-button").addEventListener("click", () => {
   replayPly = null;
@@ -539,6 +580,7 @@ $("#new-game-button").addEventListener("click", () => {
   botThinking = false;
   gameMode = gameMode === "bot" ? "bot" : "local-device";
   render();
+  queueBotMove();
 });
 $("#view-2d").addEventListener("click", () => setView("2d"));
 $("#view-3d").addEventListener("click", () => setView("3d"));

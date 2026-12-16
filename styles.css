@@ -116,6 +116,9 @@ button:focus-visible { outline: 2px solid var(--lime); outline-offset: 3px; }
 .board-frame { position: relative; padding: 7px; border: 1px solid #38373d; border-radius: 8px; background: #1c1c20; box-shadow: 0 14px 40px #0005; }
 .board { display: grid; aspect-ratio: 1; grid-template: repeat(8, 1fr) / repeat(8, 1fr); background: #b5a68e; transition: transform .45s cubic-bezier(.2,.8,.2,1), box-shadow .45s; transform-style: preserve-3d; }
 .board.is-3d { position: relative; z-index: 1; background: transparent; transform: none; box-shadow: none; }
+.board.is-black-oriented:not(.is-3d) { transform: rotate(180deg); }
+.board.is-black-oriented:not(.is-3d) .piece,
+.board.is-black-oriented:not(.is-3d) .coordinate { transform: rotate(180deg); }
 .board.is-3d .square { background: transparent !important; opacity: 0; pointer-events: none; }
 .board3d-canvas { position: absolute; z-index: 2; top: 7px; left: 7px; display: none; width: calc(100% - 14px); height: calc(100% - 14px); border-radius: 4px; background: #1b191e; cursor: grab; touch-action: none; outline: none; }
 .board3d-canvas.is-visible { display: block; }
@@ -195,6 +198,16 @@ button:focus-visible { outline: 2px solid var(--lime); outline-offset: 3px; }
 .promotion-choice small { color: #a29ea7; font: 8px "DM Mono", monospace; }
 .promotion-choice.white-piece span { color: #f5f0e7; text-shadow: 0 2px 2px #0008; }
 .promotion-choice.black-piece span { color: #aaa1c1; text-shadow: 0 2px 2px #0008; }
+.color-modal .inline-note { margin: -10px 0 18px; }
+.color-options { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; }
+.color-choice { display: grid; justify-items: center; gap: 5px; min-height: 118px; padding: 11px 6px; border: 1px solid #3c3942; border-radius: 8px; background: #232329; color: var(--paper); cursor: pointer; transition: transform .18s, border-color .18s, background .18s; }
+.color-choice:hover { transform: translateY(-3px); border-color: var(--lime); background: #30312c; }
+.color-choice > span { font-size: 41px; line-height: 1; }
+.color-choice strong { font: 600 12px "Space Grotesk", sans-serif; }
+.color-choice small { color: #93909a; font-size: 9px; }
+.color-choice[data-color="white"] > span { color: #fff8e9; text-shadow: 0 2px 3px #0009; }
+.color-choice[data-color="black"] > span { color: #b7aaff; text-shadow: 0 2px 4px #0009; }
+.color-random > span { color: var(--lime); }
 
 @media (min-width: 1200px) {
   .game-layout { grid-template-columns: minmax(0, 620px) 280px; gap: 26px; }

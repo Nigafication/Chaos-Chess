@@ -130,7 +130,7 @@ test("online matches require accounts, alternate legal moves, and update the lea
   const waiting = await request("/api/matches", {
     method: "POST",
     token: alice.token,
-    body: { action: "quick-match", mode: "online" },
+    body: { action: "quick-match", mode: "online", color: "white" },
   });
   assert.equal(waiting.body.match.status, "waiting");
   assert.equal(waiting.body.match.color, "white");
@@ -138,7 +138,7 @@ test("online matches require accounts, alternate legal moves, and update the lea
   const paired = await request("/api/matches", {
     method: "POST",
     token: bob.token,
-    body: { action: "quick-match", mode: "online" },
+    body: { action: "quick-match", mode: "online", color: "black" },
   });
   assert.equal(paired.body.match.id, waiting.body.match.id);
   assert.equal(paired.body.match.status, "active");
@@ -171,16 +171,42 @@ test("local Wi-Fi rooms allow guest players without an online account", async ()
   const room = await request("/api/matches", {
     method: "POST",
     token: host.body.token,
-    body: { action: "create", mode: "local" },
+    body: { action: "create", mode: "local", color: "black" },
   });
   assert.equal(room.status, 200);
   assert.equal(room.body.match.status, "waiting");
+  assert.equal(room.body.match.color, "black");
 
   const joined = await request("/api/matches", {
     method: "POST",
     token: joiner.body.token,
-    body: { action: "join", mode: "local", code: room.body.match.code },
+    body: { action: "join", mode: "local", code: room.body.match.code, color: "white" },
   });
   assert.equal(joined.body.match.status, "active");
-  assert.equal(joined.body.match.color, "black");
+  assert.equal(joined.body.match.color, "white");
+});
+
+test("room color preference is validated and incompatible players cannot join", async () => {
+  const host = await createAccount(`Color_${Date.now().toString().slice(-5)}`);
+  const joiner = await createAccount(`Side_${Date.now().toString().slice(-5)}`);
+  const room = await request("/api/matches", {
+    method: "POST",
+    token: host.token,
+    body: { action: "create", mode: "online", color: "black" },
+  });
+  assert.equal(room.body.match.color, "black");
+
+  const incompatible = await request("/api/matches", {
+    method: "POST",
+    token: joiner.token,
+    body: { action: "join", mode: "online", code: room.body.match.code, color: "black" },
+  });
+  assert.equal(incompatible.status, 409);
+
+  const invalidPreference = await request("/api/matches", {
+    method: "POST",
+    token: joiner.token,
+    body: { action: "quick-match", mode: "online", color: "green" },
+  });
+  assert.equal(invalidPreference.status, 400);
 });

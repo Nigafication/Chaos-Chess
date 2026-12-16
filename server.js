@@ -168,13 +168,14 @@ function restoreGame(state) {
 }
 
 function matchPayload(match, session) {
+  const isBlack = (match.black_user_id !== null && session.userId === match.black_user_id) ||
+    (match.black_name !== null && session.username === match.black_name);
   return {
     id: match.id,
     code: match.code,
     mode: match.mode,
     status: match.status,
-    color: session.userId === match.black_user_id && match.mode === "online" ? "black" :
-      session.username === match.black_name ? "black" : "white",
+    color: isBlack ? "black" : "white",
     white: match.white_name,
     black: match.black_name,
     state: JSON.parse(match.state),
@@ -182,18 +183,57 @@ function matchPayload(match, session) {
   };
 }
 
-function createMatch(mode, session) {
+function preferredColor(value) {
+  if (value === undefined) return "white";
+  if (value !== "white" && value !== "black" && value !== "random") {
+    throw new HttpError(400, "Choose white, black, or random.");
+  }
+  return value;
+}
+
+function chooseColor(preference) {
+  return preference === "random" ? (randomBytes(1)[0] < 128 ? "white" : "black") : preference;
+}
+
+function createMatch(mode, session, preference) {
   const id = randomBytes(16).toString("hex");
   let code;
   do {
     code = randomBytes(3).toString("hex").toUpperCase();
   } while (database.prepare("SELECT 1 FROM matches WHERE code = ? AND status != 'finished'").get(code));
   const game = new ChessGame();
+  const color = chooseColor(preference);
+  const whiteUserId = color === "white" ? session.userId : null;
+  const whiteName = color === "white" ? session.username : "Waiting for opponent";
+  const blackUserId = color === "black" ? session.userId : null;
+  const blackName = color === "black" ? session.username : null;
   database.prepare(`
-    INSERT INTO matches (id, code, mode, status, white_user_id, white_name, state)
-    VALUES (?, ?, ?, 'waiting', ?, ?, ?)
-  `).run(id, code, mode, session.userId ?? null, session.username, serializeGame(game));
+    INSERT INTO matches (id, code, mode, status, white_user_id, white_name, black_user_id, black_name, state)
+    VALUES (?, ?, ?, 'waiting', ?, ?, ?, ?, ?)
+  `).run(id, code, mode, whiteUserId ?? null, whiteName, blackUserId ?? null, blackName, serializeGame(game));
   return database.prepare("SELECT * FROM matches WHERE id = ?").get(id);
+}
+
+function joinMatch(match, session, preference) {
+  const hostColor = match.white_name === "Waiting for opponent" ? "black" : "white";
+  const joiningColor = hostColor === "white" ? "black" : "white";
+  if (preference !== "random" && preference !== joiningColor) {
+    throw new HttpError(409, `This room is reserved for a ${joiningColor} player.`);
+  }
+  let result;
+  if (joiningColor === "white") {
+    result = database.prepare(`
+      UPDATE matches SET white_user_id = ?, white_name = ?, status = 'active'
+      WHERE id = ? AND status = 'waiting' AND white_name = 'Waiting for opponent'
+    `).run(session.userId ?? null, session.username, match.id);
+  } else {
+    result = database.prepare(`
+      UPDATE matches SET black_user_id = ?, black_name = ?, status = 'active'
+      WHERE id = ? AND status = 'waiting' AND black_name IS NULL
+    `).run(session.userId ?? null, session.username, match.id);
+  }
+  if (result.changes !== 1) throw new HttpError(409, "That room has already been filled.");
+  return database.prepare("SELECT * FROM matches WHERE id = ?").get(match.id);
 }
 
 function updateRatings(match, result) {
@@ -294,38 +334,37 @@ async function handleApi(request, response, url) {
     const input = await readJson(request);
     const mode = input.mode === "local" ? "local" : "online";
     const session = requireSession(request, { accountRequired: mode === "online" });
+    const colorPreference = preferredColor(input.color);
     let match;
     if (input.action === "create") {
-      match = createMatch(mode, session);
+      match = createMatch(mode, session, colorPreference);
     } else if (input.action === "quick-match" && mode === "online") {
-      match = database.prepare(`
+      const waitingMatches = database.prepare(`
         SELECT * FROM matches WHERE mode = 'online' AND status = 'waiting'
-        AND white_user_id = ? ORDER BY created_at ASC LIMIT 1
-      `).get(session.userId);
-      if (!match) {
-        match = database.prepare(`
-          SELECT * FROM matches WHERE mode = 'online' AND status = 'waiting'
-          AND white_user_id != ? ORDER BY created_at ASC LIMIT 1
-        `).get(session.userId);
-      }
-      if (match && match.white_user_id !== session.userId) {
-        database.prepare("UPDATE matches SET black_user_id = ?, black_name = ?, status = 'active' WHERE id = ? AND status = 'waiting'")
-          .run(session.userId, session.username, match.id);
-        match = database.prepare("SELECT * FROM matches WHERE id = ?").get(match.id);
+        ORDER BY created_at ASC
+      `).all();
+      match = waitingMatches.find((candidate) => {
+        const samePlayer = candidate.white_user_id === session.userId || candidate.black_user_id === session.userId;
+        const hostColor = candidate.white_name === "Waiting for opponent" ? "black" : "white";
+        const acceptsColor = colorPreference === "random" || colorPreference !== hostColor;
+        return !samePlayer && acceptsColor;
+      });
+      if (match) {
+        match = joinMatch(match, session, colorPreference);
       } else {
-        match = createMatch("online", session);
+        match = createMatch("online", session, colorPreference);
       }
     } else if (input.action === "join") {
       const code = typeof input.code === "string" ? input.code.trim().toUpperCase() : "";
       match = database.prepare("SELECT * FROM matches WHERE code = ? AND mode = ? AND status = 'waiting'").get(code, mode);
       if (!match) throw new HttpError(404, "That room is not waiting for a player.");
-      if ((mode === "online" && match.white_user_id === session.userId) ||
-          (mode === "local" && match.white_name === session.username)) {
+      if ((match.white_user_id !== null && match.white_user_id === session.userId) ||
+          (match.black_user_id !== null && match.black_user_id === session.userId) ||
+          match.white_name === session.username ||
+          match.black_name === session.username) {
         throw new HttpError(409, "Join from a different account or device.");
       }
-      database.prepare("UPDATE matches SET black_user_id = ?, black_name = ?, status = 'active' WHERE id = ? AND status = 'waiting'")
-        .run(session.userId ?? null, session.username, match.id);
-      match = database.prepare("SELECT * FROM matches WHERE id = ?").get(match.id);
+      match = joinMatch(match, session, colorPreference);
     } else {
       throw new HttpError(400, "Choose create, join, or quick-match.");
     }

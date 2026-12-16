@@ -330,6 +330,7 @@ export class Board3D {
     this.onSquareClick = onSquareClick;
     this.enabled = false;
     this.yaw = 0;
+    this.orientationOffset = 0;
     this.elevation = radians(53);
     this.distance = 12.2;
     this.lastGame = null;
@@ -430,6 +431,11 @@ export class Board3D {
     }
   }
 
+  setOrientation(color) {
+    this.orientationOffset = color === "black" ? Math.PI : 0;
+    this.draw();
+  }
+
   render(game, selectedSquare) {
     this.lastGame = game;
     this.lastSelection = selectedSquare;
@@ -454,9 +460,10 @@ export class Board3D {
     const target = [0, 0, 0.25];
     const distance = this.distance;
     const horizontal = distance * Math.cos(this.elevation);
+    const yaw = this.yaw + this.orientationOffset;
     const eye = [
-      Math.sin(this.yaw) * horizontal,
-      -Math.cos(this.yaw) * horizontal,
+      Math.sin(yaw) * horizontal,
+      -Math.cos(yaw) * horizontal,
       target[2] + distance * Math.sin(this.elevation),
     ];
     const projection = perspective(radians(39), width / height, 0.1, 60);
@@ -471,7 +478,7 @@ export class Board3D {
     if (!size) return;
     const { gl } = this;
     const mesh = makeScene(this.lastGame, this.lastSelection);
-    const yawDegrees = ((Math.round(this.yaw * 180 / Math.PI) % 360) + 360) % 360;
+    const yawDegrees = ((Math.round((this.yaw + this.orientationOffset) * 180 / Math.PI) % 360) + 360) % 360;
     const elevationDegrees = Math.round(this.elevation * 180 / Math.PI);
     this.canvas.setAttribute(
       "aria-label",

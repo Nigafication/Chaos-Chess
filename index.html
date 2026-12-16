@@ -165,5 +165,18 @@
     <div class="promotion-overlay is-hidden" id="promotion-overlay" role="dialog" aria-modal="true" aria-labelledby="promotion-title">
       <div class="promotion-modal"><p class="eyebrow">A PAWN'S BIG MOMENT</p><h2 id="promotion-title">Choose your upgrade.</h2><div class="promotion-options" id="promotion-options"></div></div>
     </div>
+    <div class="promotion-overlay is-hidden" id="color-overlay" role="dialog" aria-modal="true" aria-labelledby="color-title">
+      <div class="promotion-modal color-modal">
+        <p class="eyebrow">CHOOSE YOUR SIDE</p>
+        <h2 id="color-title">Which pieces are yours?</h2>
+        <p class="inline-note" id="color-description">Pick a color or let fate decide.</p>
+        <div class="color-options">
+          <button class="color-choice" type="button" data-color="white"><span>♔</span><strong>White</strong><small>Move first</small></button>
+          <button class="color-choice" type="button" data-color="black"><span>♚</span><strong>Black</strong><small>Play second</small></button>
+          <button class="color-choice color-random" type="button" data-color="random"><span>⚄</span><strong>Random</strong><small>Surprise me</small></button>
+        </div>
+        <button class="text-button" id="color-cancel" type="button">Cancel</button>
+      </div>
+    </div>
   </body>
 </html>
