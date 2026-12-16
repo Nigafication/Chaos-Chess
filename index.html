@@ -147,6 +147,12 @@
             </div>
             <div class="moves-card">
               <div class="moves-heading"><div><p class="eyebrow">THE PAPER TRAIL</p><h3>Move log</h3></div><span id="move-count">00</span></div>
+              <div class="replay-controls" aria-label="Review move history">
+                <button class="replay-step" id="replay-previous" type="button" aria-label="Show previous move">←</button>
+                <span id="replay-position" aria-live="polite">LIVE</span>
+                <button class="replay-step" id="replay-next" type="button" aria-label="Show next move">→</button>
+                <button class="replay-live" id="replay-live" type="button" disabled>BACK TO LIVE</button>
+              </div>
               <div class="move-list" id="move-list"><div class="empty-moves"><span>♟</span><p>Your first move<br />starts the story.</p></div></div>
             </div>
             <div class="game-tip"><span aria-hidden="true">✦</span><p><strong>Quick tip</strong> Tap a piece to see its legal moves.</p></div>

@@ -24,6 +24,7 @@ npm test
 - **Play online:** create an account or sign in, then find an opponent or join a room code. Completed online games update the local Elo-style leaderboard.
 - **Play local:** pass one device between players, or create/join a room over Wi-Fi. Bluetooth isn't supported by this browser implementation.
 - **3D board:** use the 2D/3D control to switch boards. Drag to rotate and scroll to zoom; use arrow keys and Enter when the 3D board has keyboard focus.
+- **Review moves:** click any move in the log to see that position. Use the arrow buttons to step through the game and **Back to live** to return and keep playing.
 - **Settings:** change the board view, reduce motion, and toggle move sounds.
 
 ## Wi-Fi play

@@ -1,5 +1,6 @@
 import { Board3D } from "./board3d.js";
 import { ChessGame, PIECE_GLYPHS, squareName } from "./chess.js";
+import { gameAtPly } from "./replay.js";
 import { STOCKFISH_LEVELS, StockfishEngine } from "./stockfish.js";
 
 const $ = (selector) => document.querySelector(selector);
@@ -43,6 +44,7 @@ let gameMode = "local-device";
 let botThinking = false;
 let movePending = false;
 let stockfishEngine = null;
+let replayPly = null;
 
 async function apiRequest(path, { method = "GET", body, token = accountToken } = {}) {
   const headers = {};
@@ -77,6 +79,7 @@ function showGame({ mode = "local-device", difficulty = "hard", match = null, to
   selectedSquare = null;
   botThinking = false;
   movePending = false;
+  replayPly = null;
   intro.classList.add("is-hidden");
   app.classList.remove("is-hidden");
   lobbyPage.classList.add("is-hidden");
@@ -107,6 +110,7 @@ function setView(mode) {
 }
 
 function canMoveHere(piece) {
+  if (replayPly !== null) return false;
   if (!piece || piece.color !== game.turn || movePending || botThinking) return false;
   if (gameMode === "bot" && piece.color === "black") return false;
   if (currentMatch) return currentMatch.status === "active" && piece.color === currentMatch.color;
@@ -114,7 +118,7 @@ function canMoveHere(piece) {
 }
 
 function handleSquareClick(square) {
-  if (game.status().over || botThinking || movePending || currentMatch?.status === "waiting") return;
+  if (replayPly !== null || game.status().over || botThinking || movePending || currentMatch?.status === "waiting") return;
   const piece = game.pieceAt(square);
   if (selectedSquare !== null) {
     const move = game.legalMoves(selectedSquare).find((candidate) => candidate.to === square);
@@ -178,23 +182,25 @@ function openPromotion(from, to, color) {
 }
 
 function renderBoard() {
-  const legalMoves = selectedSquare === null ? [] : game.legalMoves(selectedSquare);
+  const displayedGame = replayPly === null ? game : gameAtPly(game, replayPly);
+  const viewingHistory = replayPly !== null;
+  const legalMoves = viewingHistory || selectedSquare === null ? [] : game.legalMoves(selectedSquare);
   boardElement.replaceChildren();
   boardElement.classList.toggle("is-3d", viewMode === "3d");
   boardElement.inert = viewMode === "3d";
   boardElement.setAttribute("aria-hidden", String(viewMode === "3d"));
-  board3d?.render(game, selectedSquare);
+  board3d?.render(displayedGame, viewingHistory ? null : selectedSquare);
   for (let square = 0; square < 64; square += 1) {
     const row = Math.floor(square / 8);
     const col = square % 8;
-    const piece = game.pieceAt(square);
+    const piece = displayedGame.pieceAt(square);
     const button = document.createElement("button");
     button.type = "button";
     button.className = `square ${(row + col) % 2 === 0 ? "light-square" : "dark-square"}`;
     button.setAttribute("role", "gridcell");
     button.setAttribute("aria-label", `${squareName(square)}${piece ? ` ${piece.color} ${piece.type}` : ""}`);
     if (selectedSquare === square) button.classList.add("selected-square");
-    if (game.lastMove && (game.lastMove.from === square || game.lastMove.to === square)) button.classList.add("last-move");
+    if (displayedGame.lastMove && (displayedGame.lastMove.from === square || displayedGame.lastMove.to === square)) button.classList.add("last-move");
     const possibleMove = legalMoves.find((move) => move.to === square);
     if (possibleMove) button.classList.add(piece ? "legal-capture" : "legal-target");
     if (col === 0) {
@@ -222,6 +228,12 @@ function renderBoard() {
 
 function renderMoves() {
   moveCount.textContent = String(game.history.length).padStart(2, "0");
+  $("#replay-position").textContent = replayPly === null
+    ? "LIVE"
+    : replayPly === 0 ? "START POSITION" : `MOVE ${replayPly} / ${game.history.length}`;
+  $("#replay-previous").disabled = game.history.length === 0 || replayPly === 0;
+  $("#replay-next").disabled = replayPly === null || replayPly >= game.history.length;
+  $("#replay-live").disabled = replayPly === null;
   if (!game.history.length) {
     moveList.innerHTML = '<div class="empty-moves"><span>♟</span><p>Your first move<br />starts the story.</p></div>';
     return;
@@ -233,31 +245,63 @@ function renderMoves() {
     const number = document.createElement("span");
     number.className = "move-number";
     number.textContent = `${String(Math.floor(i / 2) + 1).padStart(2, "0")}.`;
-    row.append(number, makeMoveNotation(game.history[i]));
-    if (game.history[i + 1]) row.append(makeMoveNotation(game.history[i + 1]));
+    row.append(number, makeMoveNotation(game.history[i], i));
+    if (game.history[i + 1]) row.append(makeMoveNotation(game.history[i + 1], i + 1));
     moveList.append(row);
   }
   moveList.scrollTop = moveList.scrollHeight;
 }
 
-function makeMoveNotation(move) {
-  const span = document.createElement("span");
-  span.className = "move-notation";
-  span.textContent = `${move.piece === "pawn" ? "" : PIECE_GLYPHS[move.color][move.piece]}${move.captured ? "×" : ""}${squareName(move.to)}${move.promotion ? `=${move.promotion[0].toUpperCase()}` : ""}`;
-  return span;
+function makeMoveNotation(move, ply) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = `move-notation${replayPly === ply + 1 ? " current-move" : ""}`;
+  button.setAttribute("aria-label", `Review move ${ply + 1}: ${move.color} ${move.piece} to ${squareName(move.to)}`);
+  button.setAttribute("aria-pressed", String(replayPly === ply + 1));
+  button.textContent = `${move.piece === "pawn" ? "" : PIECE_GLYPHS[move.color][move.piece]}${move.captured ? "×" : ""}${squareName(move.to)}${move.promotion ? `=${move.promotion[0].toUpperCase()}` : ""}`;
+  button.addEventListener("click", () => showReplayPosition(ply + 1));
+  return button;
+}
+
+function showReplayPosition(ply) {
+  if (!Number.isInteger(ply) || ply < 0 || ply > game.history.length) return;
+  replayPly = ply;
+  selectedSquare = null;
+  render();
+}
+
+function showPreviousMove() {
+  if (game.history.length === 0) return;
+  showReplayPosition(Math.max(0, (replayPly ?? game.history.length) - 1));
+}
+
+function showNextMove() {
+  if (replayPly === null || replayPly >= game.history.length) return;
+  showReplayPosition(replayPly + 1);
+}
+
+function returnToLivePosition() {
+  replayPly = null;
+  selectedSquare = null;
+  render();
 }
 
 function render() {
   renderBoard();
   renderMoves();
-  const status = game.status();
-  const playerName = game.turn === "white" ? "White" : "Black";
+  const displayedGame = replayPly === null ? game : gameAtPly(game, replayPly);
+  const status = displayedGame.status();
+  const playerName = displayedGame.turn === "white" ? "White" : "Black";
   const waiting = currentMatch?.status === "waiting";
-  turnLabel.textContent = waiting
+  turnLabel.textContent = replayPly !== null
+    ? `Reviewing ${replayPly === 0 ? "starting position" : `move ${replayPly}`}`
+    : waiting
     ? `Waiting for an opponent · room ${currentMatch.code}`
     : currentMatch?.status === "finished" ? currentMatch.winner === "draw" ? "Draw game" : `${currentMatch.winner} wins`
       : status.over ? status.result : status.text ?? `${playerName} to move`;
-  turnNote.textContent = waiting
+  turnNote.textContent = replayPly !== null
+    ? "HISTORY · RETURN TO LIVE TO PLAY"
+    : waiting
     ? "SHARE THE ROOM CODE"
     : status.over
       ? "GAME OVER"
@@ -265,8 +309,8 @@ function render() {
         ? `STOCKFISH ${STOCKFISH_LEVELS[botDifficulty]?.elo ?? 1400} ELO · THINKING…`
         : status.check ? "KING IN DANGER" : "MAKE IT COUNT";
   $("#turn-bar").classList.toggle("is-check", status.check);
-  $("#white-player").classList.toggle("active-player", game.turn === "white" && !status.over);
-  $("#black-player").classList.toggle("active-player", game.turn === "black" && !status.over);
+  $("#white-player").classList.toggle("active-player", displayedGame.turn === "white" && !status.over);
+  $("#black-player").classList.toggle("active-player", displayedGame.turn === "black" && !status.over);
   $("#white-player strong").textContent = currentMatch?.white ?? (gameMode === "bot" ? "You" : "White");
   $("#black-player strong").textContent = currentMatch?.black ?? (gameMode === "bot" ? "CHAOS BOT" : "Black");
   $("#white-player small").textContent = currentMatch?.white ? (currentMatch.color === "white" ? "Your seat" : "Opponent") : gameMode === "bot" ? "Ready to play" : "Playing at the table";
@@ -483,6 +527,7 @@ $("#find-match-button").addEventListener("click", () => connectToMatch("online",
 $("#online-join-button").addEventListener("click", () => connectToMatch("online", "join", $("#online-room-code").value));
 $("#back-button").addEventListener("click", () => showLobby());
 $("#new-game-button").addEventListener("click", () => {
+  replayPly = null;
   if (currentMatch) {
     turnNote.textContent = "ONLINE MATCHES CANNOT BE RESET";
     return;
@@ -497,6 +542,9 @@ $("#new-game-button").addEventListener("click", () => {
 });
 $("#view-2d").addEventListener("click", () => setView("2d"));
 $("#view-3d").addEventListener("click", () => setView("3d"));
+$("#replay-previous").addEventListener("click", showPreviousMove);
+$("#replay-next").addEventListener("click", showNextMove);
+$("#replay-live").addEventListener("click", returnToLivePosition);
 document.querySelectorAll(".setting-view").forEach((button) => button.addEventListener("click", () => setView(button.dataset.view)));
 document.querySelectorAll(".account-tab").forEach((button) => button.addEventListener("click", () => setAccountIntent(button.dataset.accountTab)));
 $("#account-form").addEventListener("submit", async (event) => {

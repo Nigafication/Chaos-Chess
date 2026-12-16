@@ -163,6 +163,12 @@ button:focus-visible { outline: 2px solid var(--lime); outline-offset: 3px; }
 .moves-heading .eyebrow { font-size: 8px; }
 .moves-heading h3 { margin: 4px 0 0; font: 600 16px "Space Grotesk", sans-serif; }
 .moves-heading > span { color: #86838a; font: 10px "DM Mono", monospace; }
+.replay-controls { display: flex; align-items: center; gap: 5px; min-height: 37px; padding: 5px 10px; border-bottom: 1px solid #2d2e32; background: #16171a; }
+.replay-step, .replay-live { min-height: 25px; padding: 0 8px; border: 1px solid #35353b; border-radius: 4px; background: #202125; color: #c9c4cd; cursor: pointer; font: 10px "DM Mono", monospace; }
+.replay-step:hover:not(:disabled), .replay-live:hover:not(:disabled) { border-color: var(--lime); color: var(--lime); }
+.replay-step:disabled, .replay-live:disabled { opacity: .38; cursor: default; }
+#replay-position { min-width: 70px; color: #96929b; font: 8px "DM Mono", monospace; letter-spacing: .04em; text-align: center; }
+.replay-live { margin-left: auto; color: var(--lime); font-size: 8px; letter-spacing: .04em; }
 .move-list { min-height: 230px; max-height: 310px; overflow-y: auto; }
 .empty-moves { display: grid; align-content: center; justify-items: center; min-height: 230px; color: #747178; text-align: center; }
 .empty-moves > span { color: #686571; font-size: 24px; }
@@ -170,7 +176,9 @@ button:focus-visible { outline: 2px solid var(--lime); outline-offset: 3px; }
 .move-row { display: grid; grid-template-columns: 32px 1fr 1fr; min-height: 32px; align-items: center; border-bottom: 1px solid #ffffff08; font-size: 10px; }
 .move-row:nth-child(even) { background: #ffffff04; }
 .move-number { padding-left: 12px; color: #77747c; font: 9px "DM Mono", monospace; }
-.move-notation { padding-left: 8px; color: #d7d1c9; }
+.move-notation { width: 100%; height: 31px; padding: 0 8px; border: 0; background: transparent; color: #d7d1c9; cursor: pointer; font: inherit; text-align: left; }
+.move-notation:hover { background: #d3f36b12; color: var(--paper); }
+.move-notation.current-move { border-radius: 3px; background: #d3f36b1c; color: var(--lime); }
 .game-tip { display: flex; align-items: flex-start; gap: 10px; margin-top: 12px; padding: 12px; border: 1px solid #36333e; border-radius: 7px; background: #201e25; color: var(--violet); }
 .game-tip > span { font-size: 15px; }
 .game-tip p { margin: 1px 0 0; color: #aaa5b1; font-size: 10px; line-height: 1.5; }
