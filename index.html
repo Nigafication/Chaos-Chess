@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#111214" />
+    <meta name="description" content="CHAOS CHESS — make your next move count." />
+    <title>CHAOS CHESS — Make your next move count</title>
+    <link rel="stylesheet" href="./styles.css" />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <script type="module" src="./app.js"></script>
+  </head>
+  <body>
+    <div class="intro-screen" id="intro-screen">
+      <div class="intro-orbit orbit-one"></div>
+      <div class="intro-orbit orbit-two"></div>
+      <div class="intro-content">
+        <div class="intro-mark" aria-hidden="true">♞</div>
+        <p class="eyebrow">A different kind of chess club</p>
+        <h1>CHAOS<br /><span>CHESS</span></h1>
+        <p class="intro-copy">A little strategy. A little chaos.<br />A lot of room to make your move.</p>
+        <button class="button button-primary enter-button" id="enter-button">Enter the arena <span aria-hidden="true">↗</span></button>
+        <p class="intro-footnote">NO ACCOUNT NEEDED · JUST YOU AND THE BOARD</p>
+      </div>
+      <div class="intro-piece piece-left" aria-hidden="true">♜</div>
+      <div class="intro-piece piece-right" aria-hidden="true">♝</div>
+    </div>
+
+    <div class="app-shell is-hidden" id="app-shell">
+      <header class="topbar">
+        <button class="brand" id="brand-button" aria-label="Return to lobby">
+          <span class="brand-icon" aria-hidden="true">♞</span>
+          <span>CHAOS<span class="brand-light">CHESS</span></span>
+        </button>
+        <div class="topbar-center"><span class="live-dot"></span> THE LOCAL CLUB</div>
+        <button class="avatar-button" aria-label="Local player">CC</button>
+      </header>
+
+      <main class="lobby-page page" id="lobby-page">
+        <section class="welcome-row">
+          <div>
+            <p class="eyebrow">YOUR TABLE IS READY</p>
+            <h2>Make some <span>moves.</span></h2>
+            <p class="welcome-copy">Pick a seat, set the board, and see where the game takes you.</p>
+          </div>
+          <div class="daily-badge"><span aria-hidden="true">✦</span><div><strong>OPEN PLAY</strong><small>NO PRESSURE. ALL PLAY.</small></div></div>
+        </section>
+
+        <section class="lobby-grid">
+          <article class="play-card">
+            <div class="card-topline"><span>01 / START A GAME</span><span class="card-spark" aria-hidden="true">✳</span></div>
+            <div class="mini-board" aria-hidden="true">
+              <span>♜</span><span></span><span>♝</span><span></span><span>♚</span><span></span><span>♞</span><span>♜</span>
+              <span></span><span>♟</span><span></span><span>♟</span><span></span><span>♟</span><span></span><span>♟</span>
+              <span>♟</span><span></span><span>♟</span><span></span><span>♟</span><span></span><span>♟</span><span></span>
+              <span></span><span>♙</span><span></span><span>♙</span><span></span><span>♙</span><span></span><span>♙</span>
+            </div>
+            <div class="card-copy">
+              <p class="eyebrow">TWO PLAYERS · ONE DEVICE</p>
+              <h3>Local match</h3>
+              <p>Pass the board, not the phone. Your next great rivalry starts here.</p>
+              <button class="button button-primary wide-button" id="play-button">Play a friend <span aria-hidden="true">→</span></button>
+            </div>
+          </article>
+
+          <div class="lobby-side">
+            <article class="feature-card">
+              <div class="feature-copy">
+                <p class="eyebrow">YOUR BOARD, YOUR RULES</p>
+                <h3>Flat or<br />full <span>dimension.</span></h3>
+                <p>Switch between a clean classic board and a little extra depth.</p>
+              </div>
+              <div class="feature-knight" aria-hidden="true">♘</div>
+              <div class="feature-toggle"><span class="toggle-chip active">2D</span><span class="toggle-chip">3D</span><span>SWITCH IN GAME</span></div>
+            </article>
+            <article class="quote-card">
+              <span class="quote-mark" aria-hidden="true">“</span>
+              <p>Every move opens a door.<br />Some of them lead to trouble.</p>
+              <span class="quote-credit">THE CHAOS CHESS CLUB</span>
+              <div class="quote-stamp" aria-hidden="true">PLAY<br />YOUR<br />WAY</div>
+            </article>
+          </div>
+        </section>
+        <footer class="lobby-footer"><span>CHAOS CHESS © 2026</span><span>BUILT FOR THE LOVE OF THE GAME <b>✳</b></span></footer>
+      </main>
+
+      <main class="game-page page is-hidden" id="game-page">
+        <div class="game-heading">
+          <button class="back-button" id="back-button"><span aria-hidden="true">←</span> LOBBY</button>
+          <div><p class="eyebrow">LOCAL MATCH / CLASSIC</p><h2>The board is yours.</h2></div>
+          <button class="button button-quiet" id="new-game-button">↻ <span>New game</span></button>
+        </div>
+        <section class="game-layout">
+          <div class="board-column">
+            <div class="turn-bar" id="turn-bar"><span class="turn-dot"></span><span id="turn-label">White to move</span><span class="turn-note" id="turn-note">MAKE IT COUNT</span></div>
+            <div class="board-frame">
+              <div class="board" id="board" role="grid" aria-label="Chess board"></div>
+            </div>
+            <div class="board-footer"><span><span class="online-dot"></span> LOCAL GAME</span><div class="view-toggle" role="group" aria-label="Board view"><button class="view-button active" id="view-2d" aria-pressed="true">2D</button><button class="view-button" id="view-3d" aria-pressed="false">3D <span aria-hidden="true">✳</span></button></div></div>
+          </div>
+          <aside class="game-sidebar">
+            <div class="players-card">
+              <div class="player-row" id="black-player"><div class="player-piece black-piece">♚</div><div><strong>Black</strong><small>Playing at the table</small></div><span class="player-turn-indicator"></span></div>
+              <div class="players-divider"><span>VS</span></div>
+              <div class="player-row active-player" id="white-player"><div class="player-piece white-piece">♔</div><div><strong>White</strong><small>Playing at the table</small></div><span class="player-turn-indicator"></span></div>
+            </div>
+            <div class="moves-card">
+              <div class="moves-heading"><div><p class="eyebrow">THE PAPER TRAIL</p><h3>Move log</h3></div><span id="move-count">00</span></div>
+              <div class="move-list" id="move-list"><div class="empty-moves"><span>♟</span><p>Your first move<br />starts the story.</p></div></div>
+            </div>
+            <div class="game-tip"><span aria-hidden="true">✦</span><p><strong>Quick tip</strong> Tap a piece to see its legal moves.</p></div>
+          </aside>
+        </section>
+        <footer class="game-footer"><span>GOOD GAMES, GOOD CHAOS.</span><span>TAKE YOUR TIME <b>✳</b></span></footer>
+      </main>
+    </div>
+
+    <div class="promotion-overlay is-hidden" id="promotion-overlay" role="dialog" aria-modal="true" aria-labelledby="promotion-title">
+      <div class="promotion-modal"><p class="eyebrow">A PAWN'S BIG MOMENT</p><h2 id="promotion-title">Choose your upgrade.</h2><div class="promotion-options" id="promotion-options"></div></div>
+    </div>
+  </body>
+</html>
