@@ -20,7 +20,7 @@
         <h1>CHAOS<br /><span>CHESS</span></h1>
         <p class="intro-copy">A little strategy. A little chaos.<br />A lot of room to make your move.</p>
         <button class="button button-primary enter-button" id="enter-button">Enter the arena <span aria-hidden="true">↗</span></button>
-        <p class="intro-footnote">NO ACCOUNT NEEDED · JUST YOU AND THE BOARD</p>
+        <p class="intro-footnote">LOCAL PLAY NEEDS NO ACCOUNT · JUST YOU AND THE BOARD</p>
       </div>
       <div class="intro-piece piece-left" aria-hidden="true">♜</div>
       <div class="intro-piece piece-right" aria-hidden="true">♝</div>
@@ -28,65 +28,106 @@
 
     <div class="app-shell is-hidden" id="app-shell">
       <header class="topbar">
-        <button class="brand" id="brand-button" aria-label="Return to lobby">
+        <button class="brand" id="brand-button" aria-label="Return to main menu">
           <span class="brand-icon" aria-hidden="true">♞</span>
           <span>CHAOS<span class="brand-light">CHESS</span></span>
         </button>
-        <div class="topbar-center"><span class="live-dot"></span> THE LOCAL CLUB</div>
-        <button class="avatar-button" aria-label="Local player">CC</button>
+        <div class="topbar-center"><span class="live-dot"></span> THE CHAOS CHESS CLUB</div>
+        <button class="avatar-button" id="account-button" aria-label="Account">CC</button>
       </header>
 
       <main class="lobby-page page" id="lobby-page">
-        <section class="welcome-row">
-          <div>
-            <p class="eyebrow">YOUR TABLE IS READY</p>
-            <h2>Make some <span>moves.</span></h2>
-            <p class="welcome-copy">Pick a seat, set the board, and see where the game takes you.</p>
+        <section class="menu-screen cinematic-screen" id="main-menu">
+          <div class="cinematic-backdrop" aria-hidden="true"><div class="cinematic-glow"></div><div class="cinematic-board"></div><span class="cinematic-piece">♞</span></div>
+          <div class="menu-hero">
+            <p class="eyebrow"><span class="live-dot"></span> THE BOARD IS SET</p>
+            <h1>Every move<br />changes <span>everything.</span></h1>
+            <p class="welcome-copy">Think ahead. Take a chance. Make the game yours.</p>
+            <div class="main-menu-actions">
+              <button class="menu-action menu-action-primary" id="play-button"><span class="menu-action-icon">♟</span><span><strong>Play</strong><small>Choose how you play</small></span><b>→</b></button>
+              <button class="menu-action" id="leaderboards-button"><span class="menu-action-icon">↗</span><span><strong>Leaderboards</strong><small>See who's rising</small></span><b>→</b></button>
+              <button class="menu-action" id="settings-button"><span class="menu-action-icon">⚙</span><span><strong>Settings</strong><small>Make it feel like yours</small></span><b>→</b></button>
+            </div>
+            <p class="menu-footnote">CHAOS CHESS <span>·</span> YOUR NEXT MOVE STARTS HERE</p>
           </div>
-          <div class="daily-badge"><span aria-hidden="true">✦</span><div><strong>OPEN PLAY</strong><small>NO PRESSURE. ALL PLAY.</small></div></div>
+          <div class="cinematic-caption"><span>01</span><i></i><span>AN OPENING, NOT AN ENDING</span></div>
         </section>
 
-        <section class="lobby-grid">
-          <article class="play-card">
-            <div class="card-topline"><span>01 / START A GAME</span><span class="card-spark" aria-hidden="true">✳</span></div>
-            <div class="mini-board" aria-hidden="true">
-              <span>♜</span><span></span><span>♝</span><span></span><span>♚</span><span></span><span>♞</span><span>♜</span>
-              <span></span><span>♟</span><span></span><span>♟</span><span></span><span>♟</span><span></span><span>♟</span>
-              <span>♟</span><span></span><span>♟</span><span></span><span>♟</span><span></span><span>♟</span><span></span>
-              <span></span><span>♙</span><span></span><span>♙</span><span></span><span>♙</span><span></span><span>♙</span>
-            </div>
-            <div class="card-copy">
-              <p class="eyebrow">TWO PLAYERS · ONE DEVICE</p>
-              <h3>Local match</h3>
-              <p>Pass the board, not the phone. Your next great rivalry starts here.</p>
-              <button class="button button-primary wide-button" id="play-button">Play a friend <span aria-hidden="true">→</span></button>
-            </div>
-          </article>
-
-          <div class="lobby-side">
-            <article class="feature-card">
-              <div class="feature-copy">
-                <p class="eyebrow">YOUR BOARD, YOUR RULES</p>
-                <h3>Flat or<br />full <span>dimension.</span></h3>
-                <p>Switch between a clean classic board and a little extra depth.</p>
-              </div>
-              <div class="feature-knight" aria-hidden="true">♘</div>
-              <div class="feature-toggle"><span class="toggle-chip active">2D</span><span class="toggle-chip">3D</span><span>SWITCH IN GAME</span></div>
-            </article>
-            <article class="quote-card">
-              <span class="quote-mark" aria-hidden="true">“</span>
-              <p>Every move opens a door.<br />Some of them lead to trouble.</p>
-              <span class="quote-credit">THE CHAOS CHESS CLUB</span>
-              <div class="quote-stamp" aria-hidden="true">PLAY<br />YOUR<br />WAY</div>
-            </article>
+        <section class="menu-screen sub-screen is-hidden" id="play-menu">
+          <button class="back-button menu-back" data-screen="main-menu"><span aria-hidden="true">←</span> MAIN MENU</button>
+          <div class="screen-heading"><p class="eyebrow">CHOOSE YOUR OPPONENT</p><h2>How do you<br />want to play?</h2></div>
+          <div class="mode-grid">
+            <button class="mode-card mode-bot" id="bot-mode"><span class="mode-number">01 / SOLO</span><span class="mode-art">♞</span><strong>Play with bot</strong><small>One board. No mercy.</small><span class="mode-arrow">↗</span></button>
+            <button class="mode-card mode-online" id="online-mode"><span class="mode-number">02 / ONLINE</span><span class="mode-art">♙</span><strong>Play online</strong><small>Sign in. Find your match.</small><span class="mode-arrow">↗</span></button>
+            <button class="mode-card mode-local" id="local-mode"><span class="mode-number">03 / IN PERSON</span><span class="mode-art">♖</span><strong>Play local</strong><small>Share the board or the network.</small><span class="mode-arrow">↗</span></button>
           </div>
         </section>
-        <footer class="lobby-footer"><span>CHAOS CHESS © 2026</span><span>BUILT FOR THE LOVE OF THE GAME <b>✳</b></span></footer>
+
+        <section class="menu-screen sub-screen is-hidden" id="difficulty-menu">
+          <button class="back-button menu-back" data-screen="play-menu"><span aria-hidden="true">←</span> PLAY</button>
+          <div class="screen-heading"><p class="eyebrow">PICK YOUR CHALLENGE</p><h2>How brave<br />are you?</h2><p class="welcome-copy">The computer searches legal moves and plans ahead.</p></div>
+          <div class="difficulty-grid">
+            <button class="difficulty-card" data-difficulty="hard"><span>01</span><strong>Hard</strong><small>A sharp opening.</small></button>
+            <button class="difficulty-card" data-difficulty="very hard"><span>02</span><strong>Very hard</strong><small>Bring a plan.</small></button>
+            <button class="difficulty-card" data-difficulty="extreme"><span>03</span><strong>Extreme</strong><small>Mistakes get punished.</small></button>
+            <button class="difficulty-card" data-difficulty="grandmaster"><span>04</span><strong>Grandmaster</strong><small>Think before you blink.</small></button>
+            <button class="difficulty-card difficulty-impossible" data-difficulty="impossible"><span>05 / NO MERCY</span><strong>Impossible</strong><small>Good luck. You'll need it.</small></button>
+          </div>
+        </section>
+
+        <section class="menu-screen sub-screen is-hidden" id="local-menu">
+          <button class="back-button menu-back" data-screen="play-menu"><span aria-hidden="true">←</span> PLAY</button>
+          <div class="screen-heading"><p class="eyebrow">GOOD COMPANY, YOUR CALL</p><h2>Play local.</h2><p class="welcome-copy">No account needed. Choose your table.</p></div>
+          <div class="local-options">
+            <button class="local-option" id="device-play"><span class="local-option-icon">▣</span><span><strong>Pass &amp; play</strong><small>Two players, one device.</small></span><b>→</b></button>
+            <button class="local-option" id="wifi-play"><span class="local-option-icon">⌁</span><span><strong>Host over Wi-Fi</strong><small>Share your local network address to join.</small></span><b>→</b></button>
+            <p class="inline-note">Wi-Fi works across devices on the same network. Browsers do not provide dependable cross-device Bluetooth chess.</p>
+          </div>
+        </section>
+
+        <section class="menu-screen sub-screen is-hidden" id="account-menu">
+          <button class="back-button menu-back" data-screen="play-menu"><span aria-hidden="true">←</span> PLAY</button>
+          <div class="screen-heading"><p class="eyebrow">ONLINE CLUB</p><h2>Your seat<br />is waiting.</h2><p class="welcome-copy">Create an account or sign in to join online matches.</p></div>
+          <div class="account-card">
+            <div class="account-tabs"><button class="account-tab active" data-account-tab="login">Sign in</button><button class="account-tab" data-account-tab="register">Create account</button></div>
+            <form id="account-form">
+              <label for="username-input">Username</label><input id="username-input" name="username" autocomplete="username" minlength="3" maxlength="24" required />
+              <label for="password-input">Password</label><input id="password-input" name="password" type="password" autocomplete="current-password" minlength="8" required />
+              <p class="inline-note" id="account-message" role="status">Accounts are stored on this game server.</p>
+              <button class="button button-primary wide-button" type="submit" id="account-submit">Sign in <span>→</span></button>
+            </form>
+            <div class="account-signed-in is-hidden" id="signed-in-panel"><p>Signed in as <strong id="signed-in-name"></strong></p><button class="button button-primary wide-button" id="find-match-button">Find an online match <span>→</span></button><div class="room-join"><input id="online-room-code" maxlength="6" placeholder="ROOM CODE" aria-label="Online room code" /><button class="button button-quiet" id="online-join-button">Join</button></div><p class="inline-note" id="match-message" role="status"></p><button class="text-button" id="sign-out-button">Sign out</button></div>
+          </div>
+        </section>
+
+        <section class="menu-screen sub-screen is-hidden" id="settings-menu">
+          <button class="back-button menu-back" data-screen="main-menu"><span aria-hidden="true">←</span> MAIN MENU</button>
+          <div class="screen-heading"><p class="eyebrow">MAKE YOURSELF AT HOME</p><h2>Settings.</h2><p class="welcome-copy">Your choices are saved in this browser.</p></div>
+          <div class="settings-card">
+            <div class="setting-row"><div><strong>Board view</strong><small>Choose your default board style.</small></div><div class="view-toggle"><button class="view-button setting-view active" data-view="2d">2D</button><button class="view-button setting-view" data-view="3d">3D</button></div></div>
+            <div class="setting-row"><div><strong>Reduced motion</strong><small>Turn down cinematic movement.</small></div><button class="setting-switch" id="motion-setting" role="switch" aria-checked="false"></button></div>
+            <div class="setting-row"><div><strong>Sound effects</strong><small>Move and capture sounds.</small></div><button class="setting-switch" id="sound-setting" role="switch" aria-checked="false"></button></div>
+          </div>
+        </section>
+
+        <section class="menu-screen sub-screen is-hidden" id="leaderboards-menu">
+          <button class="back-button menu-back" data-screen="main-menu"><span aria-hidden="true">←</span> MAIN MENU</button>
+          <div class="screen-heading"><p class="eyebrow">THE PEOPLE TO BEAT</p><h2>Leaderboards.</h2><p class="welcome-copy">Ratings come from completed online matches.</p></div>
+          <div class="leaderboard-card"><div class="leaderboard-head"><span>RANK</span><span>PLAYER</span><span>RATING</span></div><div id="leaderboard-list"><p class="inline-note">Loading the leaderboard…</p></div></div>
+        </section>
+
+        <section class="menu-screen sub-screen is-hidden" id="wifi-menu">
+          <button class="back-button menu-back" data-screen="local-menu"><span aria-hidden="true">←</span> PLAY LOCAL</button>
+          <div class="screen-heading"><p class="eyebrow">SAME NETWORK, SAME BOARD</p><h2>Host over Wi-Fi.</h2><p class="welcome-copy">Start the game server on a computer connected to your Wi-Fi. Other devices can join using its local address.</p></div>
+          <div class="wifi-card"><span class="wifi-symbol">⌁</span><p>Start the server with <code>HOST=0.0.0.0 npm start</code>, then open <strong>http://&lt;computer-ip&gt;:4173</strong> on the other device.</p><p class="inline-note">Local Wi-Fi play and pass &amp; play do not require accounts. Bluetooth is not available in this web version.</p><button class="button button-primary wide-button" id="wifi-host-button">Create a Wi-Fi room <span>→</span></button><div class="room-join"><input id="local-room-code" maxlength="6" placeholder="ROOM CODE" aria-label="Wi-Fi room code" /><button class="button button-quiet" id="local-join-button">Join</button></div><p class="inline-note" id="wifi-message" role="status"></p><button class="text-button" id="wifi-device-play">Play on this device instead</button></div>
+        </section>
+
+        <footer class="lobby-footer"><span>CHAOS CHESS © 2026</span><span>EVERY GAME HAS A BEGINNING <b>✳</b></span></footer>
       </main>
 
       <main class="game-page page is-hidden" id="game-page">
         <div class="game-heading">
-          <button class="back-button" id="back-button"><span aria-hidden="true">←</span> LOBBY</button>
+          <button class="back-button" id="back-button"><span aria-hidden="true">←</span> MENU</button>
           <div><p class="eyebrow">LOCAL MATCH / CLASSIC</p><h2>The board is yours.</h2></div>
           <button class="button button-quiet" id="new-game-button">↻ <span>New game</span></button>
         </div>
@@ -96,7 +137,7 @@
             <div class="board-frame">
               <div class="board" id="board" role="grid" aria-label="Chess board"></div>
             </div>
-            <div class="board-footer"><span><span class="online-dot"></span> LOCAL GAME</span><div class="view-toggle" role="group" aria-label="Board view"><button class="view-button active" id="view-2d" aria-pressed="true">2D</button><button class="view-button" id="view-3d" aria-pressed="false">3D <span aria-hidden="true">✳</span></button></div></div>
+            <div class="board-footer"><span><span class="online-dot"></span> <span id="board-mode-label">LOCAL GAME</span></span><div class="view-toggle" role="group" aria-label="Board view"><button class="view-button active" id="view-2d" aria-pressed="true">2D</button><button class="view-button" id="view-3d" aria-pressed="false">3D <span aria-hidden="true">✳</span></button></div></div>
           </div>
           <aside class="game-sidebar">
             <div class="players-card">
